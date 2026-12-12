@@ -1,0 +1,22 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dueflow{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%233d6cf5'/><stop offset='1' stop-color='%236a92ff'/></linearGradient></defs><rect width='32' height='32' rx='9' fill='url(%23g)'/><path d='M8 10h11a5 5 0 0 1 0 10h-6' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css?v=3">
+</head>
+<body>
+{% block page %}{% endblock %}
+<div class="toast" id="toast"></div>
+<script>
+  function toast(msg, ms) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.remove('show'), ms || 2200); }
+  function copyText(text, msg) { navigator.clipboard.writeText(text).then(() => toast(msg || 'Copied to clipboard')); }
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

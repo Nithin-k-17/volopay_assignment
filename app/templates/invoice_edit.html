@@ -1,0 +1,210 @@
+{% extends "app.html" %}
+{% block title %}{{ inv.number }} · Dueflow{% endblock %}
+{% set st = status_of(inv) %}
+{% set t = totals(inv) %}
+{% block heading %}<a href="/invoices" class="btn sm ghost" style="margin-right:6px;vertical-align:3px">{{ icon('back') }}</a>{{ inv.number }}
+  <span class="pill {{ st }}" style="vertical-align:4px;margin-left:6px">{{ st }}</span>
+  {% if inv.created_via == 'claude' %}<span class="tag" style="vertical-align:4px">✦ Created by Claude</span>{% endif %}{% endblock %}
+{% block subheading %}
+  {% set viewed = inv.view_count > 0 %}
+  <div class="steps" style="margin-top:8px">
+    <span class="s {{ 'done' if inv.status != 'draft' else 'cur' }}"><span class="c">{% if inv.status != 'draft' %}{{ icon('check') }}{% else %}1{% endif %}</span>Draft</span><span class="ln {{ 'done' if inv.status != 'draft' }}"></span>
+    <span class="s {{ 'done' if inv.status in ('sent','paid') }}"><span class="c">{% if inv.status in ('sent','paid') %}{{ icon('check') }}{% else %}2{% endif %}</span>Sent</span><span class="ln {{ 'done' if viewed }}"></span>
+    <span class="s {{ 'done' if viewed else '' }}"><span class="c">{% if viewed %}{{ icon('check') }}{% else %}3{% endif %}</span>Viewed</span><span class="ln {{ 'done' if inv.status == 'paid' }}"></span>
+    <span class="s {{ 'done' if inv.status == 'paid' else ('bad' if st == 'overdue' else '') }}"><span class="c">{% if inv.status == 'paid' %}{{ icon('check') }}{% elif st == 'overdue' %}!{% else %}4{% endif %}</span>{{ 'Overdue' if st == 'overdue' else 'Paid' }}</span>
+  </div>
+{% endblock %}
+{% block actions %}
+  <a class="btn" href="/i/{{ inv.public_id }}" target="_blank">{{ icon('eye') }}Client view</a>
+  <button class="btn primary" form="inv-form">{{ icon('check') }}Save</button>
+{% endblock %}
+{% block content %}
+{% if saved %}<div class="flash ok">{{ icon('check-circle') }} Saved. Your client sees the latest version at the same link.</div>{% endif %}
+{% if error %}<div class="flash err">{{ icon('alert') }} {{ error }}</div>{% endif %}
+<div id="remote" class="flash info" style="display:none">{{ icon('spark') }} Claude just changed this invoice. <a href="">Reload to see it</a></div>
+
+<div class="g g-main">
+  <form id="inv-form" method="post" class="card pad" style="align-self:start">
+    <div class="eyebrow" style="margin-bottom:12px">Bill to</div>
+    <div class="f2">
+      <div class="field"><label>Client name</label><div class="ifield">{{ icon('building') }}<input name="client_name" value="{{ inv.client_name }}" required></div></div>
+      <div class="field"><label>Client email</label><div class="ifield">{{ icon('mail') }}<input name="client_email" type="email" value="{{ inv.client_email }}" placeholder="billing@client.com"></div></div>
+    </div>
+    <div class="f2">
+      <div class="field"><label>Address</label><div class="ifield">{{ icon('pin') }}<textarea name="client_address" rows="2" placeholder="Optional">{{ inv.client_address }}</textarea></div></div>
+      <div class="field"><label>Client GSTIN</label><div class="ifield">{{ icon('hash') }}<input name="client_gstin" value="{{ inv.client_gstin }}" placeholder="Optional"></div></div>
+    </div>
+    <div class="f3">
+      <div class="field"><label>Issue date</label><input type="date" name="issue_date" value="{{ inv.issue_date }}"></div>
+      <div class="field"><label>Due date</label><input type="date" name="due_date" value="{{ inv.due_date }}"></div>
+      <div class="field"><label>Currency</label>
+        <select name="currency">{% for c in ['INR','USD','EUR','GBP','SGD','AED'] %}<option {{ 'selected' if inv.currency == c }}>{{ c }}</option>{% endfor %}</select></div>
+    </div>
+
+    <div class="eyebrow" style="margin:8px 0 10px">Line items</div>
+    <div class="items">
+      <table>
+        <thead><tr><th>Description</th><th style="width:80px">Qty</th><th style="width:120px">Rate</th><th class="right" style="width:120px">Amount</th><th style="width:40px"></th></tr></thead>
+        <tbody id="items">
+        {% for it in inv.items %}
+          <tr>
+            <td><input name="item_description" value="{{ it.description }}"></td>
+            <td><input name="item_quantity" type="number" step="any" min="0" value="{{ '%g' % it.quantity }}"></td>
+            <td><input name="item_unit_price" type="number" step="any" min="0" value="{{ '%g' % it.unit_price }}"></td>
+            <td class="right amt num"></td>
+            <td><button type="button" class="x" onclick="delRow(this)" title="Remove">{{ icon('x') }}</button></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <button type="button" class="add" onclick="addRow()">{{ icon('plus') }}Add line item</button>
+    </div>
+
+    <div class="f2" style="margin-top:20px; align-items:start">
+      <div>
+        <div class="f2">
+          <div class="field"><label>GST %</label>
+            <select name="tax_rate">{% for r in [0, 5, 12, 18, 28] %}<option value="{{ r }}" {{ 'selected' if inv.tax_rate == r }}>{{ r }}%</option>{% endfor %}
+              {% if inv.tax_rate not in [0,5,12,18,28] %}<option value="{{ inv.tax_rate }}" selected>{{ '%g' % inv.tax_rate }}%</option>{% endif %}</select></div>
+          <div class="field"><label>Discount (flat)</label><input name="discount" type="number" step="any" min="0" value="{{ '%g' % inv.discount }}"></div>
+        </div>
+        <div class="field"><label>Notes / payment terms</label><textarea name="notes" rows="3" placeholder="e.g. Thank you for your business!">{{ inv.notes }}</textarea></div>
+      </div>
+      <div class="sumbox">
+        <div><span class="muted">Subtotal</span><span id="t-sub" class="num"></span></div>
+        <div><span class="muted">Discount</span><span id="t-disc" class="num"></span></div>
+        <div><span class="muted" id="t-taxl">GST</span><span id="t-tax" class="num"></span></div>
+        <div class="grand"><span>Total</span><span id="t-total" class="num"></span></div>
+      </div>
+    </div>
+  </form>
+
+  <div class="stack">
+    <div class="gcard" style="min-height:0">
+      <div class="row between"><span class="brandline">{{ inv.number }}</span><div class="chip"></div></div>
+      <div class="amt num" id="card-total" style="margin-top:16px">{{ money(t.total, inv.currency) }}</div>
+      <div class="lbl">{{ inv.client_name }} · due {{ nice_date(inv.due_date) }}</div>
+      <div class="row wrap-row" style="margin-top:16px;gap:8px">
+        {% macro sbtn(to, label, cls='') %}<form method="post" action="/invoices/{{ inv.id }}/status"><input type="hidden" name="status" value="{{ to }}"><button class="btn sm {{ cls }}">{{ label }}</button></form>{% endmacro %}
+        {% if inv.status == 'draft' %}{{ sbtn('sent', 'Mark as sent →', 'primary') }}{{ sbtn('void', 'Void', 'danger') }}{% endif %}
+        {% if inv.status == 'sent' %}{{ sbtn('paid', '✓ Mark as paid', 'green') }}{{ sbtn('draft', 'Back to draft') }}{% endif %}
+        {% if inv.status == 'paid' %}{{ sbtn('sent', 'Mark unpaid') }}{% endif %}
+        {% if inv.status == 'void' %}{{ sbtn('draft', 'Restore') }}{% endif %}
+      </div>
+    </div>
+
+    <div class="card pad">
+      <div class="card-h"><h3>{{ icon('link') }} Share with client</h3>
+        <span class="small muted">{% if inv.view_count %}{{ icon('eye') }} {{ inv.view_count }}× · {{ ago(inv.last_viewed_at) }}{% else %}Not opened yet{% endif %}</span></div>
+      {% if inv.status == 'draft' %}<div class="flash info small" style="margin-bottom:12px">The client link turns on when you mark this invoice as sent.</div>{% endif %}
+      <div class="copybox"><input id="pub" value="{{ public_url }}" readonly><button class="btn sm" type="button" onclick="copyText('{{ public_url }}','Link copied')">{{ icon('copy') }}</button></div>
+      <div class="row" style="margin-top:10px;gap:8px">
+        <a class="btn sm" href="{{ wa }}" target="_blank">{{ icon('whatsapp') }}WhatsApp</a>
+        {% if inv.client_email %}<a class="btn sm" href="mailto:{{ inv.client_email }}?subject={{ ('Invoice ' ~ inv.number)|urlencode }}&body={{ ('Hi ' ~ inv.client_name ~ ', please find invoice ' ~ inv.number ~ ' for ' ~ money(t.total, inv.currency) ~ ' here: ' ~ public_url)|urlencode }}">{{ icon('mail') }}Email</a>{% endif %}
+      </div>
+    </div>
+
+    {% if inv.status in ('sent',) %}
+    <div class="card pad" id="remind">
+      <div class="card-h"><h3>{{ icon('bell') }} Payment reminder</h3><span class="tag">Smart</span></div>
+      <div class="seg" id="tones">
+        <button type="button" data-t="friendly" class="{{ 'on' if st != 'overdue' or days_overdue(inv) <= 14 }}">😊 Friendly</button>
+        <button type="button" data-t="firm" class="{{ 'on' if st == 'overdue' and 14 < days_overdue(inv) <= 30 }}">📌 Firm</button>
+        <button type="button" data-t="final" class="{{ 'on' if st == 'overdue' and days_overdue(inv) > 30 }}">⚠️ Final</button>
+      </div>
+      <div class="msg" id="msg" contenteditable="true" style="margin-top:10px"></div>
+      <div class="row wrap-row" style="margin-top:10px;gap:8px">
+        <a class="btn sm green" id="wa-send" target="_blank" onclick="logReminder('whatsapp')">{{ icon('whatsapp') }}Send on WhatsApp</a>
+        <button class="btn sm" type="button" onclick="copyText(document.getElementById('msg').innerText,'Reminder copied'); logReminder('other')">{{ icon('copy') }}Copy</button>
+        <a class="btn sm claude" target="_blank" rel="noopener" href="{{ claude_link('Using Dueflow, look at invoice ' ~ inv.number ~ ' and write a personal payment reminder in my voice for ' ~ inv.client_name ~ '. Then log it with record_reminder.') }}">✦ Personalise in Claude</a>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card pad">
+      <h3>Activity</h3>
+      <ul class="feed">
+        {% for e in inv.events %}
+        <li>
+          <span class="fi {{ 't-violet' if e.actor == 'claude' else ('t-green' if e.actor == 'client' or e.kind == 'paid' else 't-blue') }}">
+            {{ icon({'created':'plus','edited':'edit','sent':'send','paid':'check','viewed':'eye','reminder':'bell','void':'x','draft':'file'}.get(e.kind, 'file')) }}</span>
+          <div><div class="ft"><span class="by {{ e.actor }}">{{ '✦ Claude' if e.actor == 'claude' else ('Client' if e.actor == 'client' else 'You') }}</span> · {{ e.detail }}</div>
+            <div class="fm">{{ ago(e.at) }}</div></div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <form method="post" action="/invoices/{{ inv.id }}/delete" onsubmit="return confirm('Delete {{ inv.number }} for good? This cannot be undone.')">
+      <button class="btn sm ghost danger">{{ icon('trash') }}Delete invoice</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const CUR = {{ inv.currency|tojson }};
+  const fmt = n => new Intl.NumberFormat(CUR === 'INR' ? 'en-IN' : 'en-US', {style: 'currency', currency: CUR, maximumFractionDigits: 2}).format(n || 0);
+  const form = document.getElementById('inv-form');
+  let dirty = false; window.isDirty = () => dirty;
+  const X = `{{ icon('x') }}`;
+
+  function recalc() {
+    let sub = 0;
+    document.querySelectorAll('#items tr').forEach(tr => {
+      const q = parseFloat(tr.querySelector('[name=item_quantity]').value) || 0;
+      const p = parseFloat(tr.querySelector('[name=item_unit_price]').value) || 0;
+      tr.querySelector('.amt').textContent = fmt(q * p); sub += q * p;
+    });
+    const disc = Math.min(parseFloat(form.discount.value) || 0, sub);
+    const rate = parseFloat(form.tax_rate.value) || 0;
+    const tax = (sub - disc) * rate / 100;
+    document.getElementById('t-sub').textContent = fmt(sub);
+    document.getElementById('t-disc').textContent = '−' + fmt(disc);
+    document.getElementById('t-taxl').textContent = 'GST (' + rate + '%)';
+    document.getElementById('t-tax').textContent = fmt(tax);
+    document.getElementById('t-total').textContent = fmt(sub - disc + tax);
+    document.getElementById('card-total').textContent = fmt(sub - disc + tax);
+  }
+  function addRow() {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><input name="item_description" placeholder="What did you deliver?"></td>
+      <td><input name="item_quantity" type="number" step="any" min="0" value="1"></td>
+      <td><input name="item_unit_price" type="number" step="any" min="0" value="0"></td>
+      <td class="right amt num"></td><td><button type="button" class="x" onclick="delRow(this)">${X}</button></td>`;
+    document.getElementById('items').appendChild(tr); tr.querySelector('input').focus(); recalc(); dirty = true;
+  }
+  function delRow(btn) {
+    if (document.querySelectorAll('#items tr').length > 1) { btn.closest('tr').remove(); recalc(); dirty = true; }
+    else toast('An invoice needs at least one line item');
+  }
+  form.addEventListener('input', () => { dirty = true; recalc(); });
+  form.addEventListener('submit', () => { dirty = false; });
+  window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); dirty = false; form.submit(); } });
+  recalc();
+
+  // reminder composer (templates filled server-side from the invoice; you can edit before sending)
+  const TEMPLATES = {{ reminders|tojson }};
+  const msg = document.getElementById('msg');
+  function setTone(t) {
+    if (!msg) return;
+    document.querySelectorAll('#tones button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    msg.innerText = TEMPLATES[t]; syncWa();
+  }
+  function syncWa() { const a = document.getElementById('wa-send'); if (a) a.href = 'https://wa.me/?text=' + encodeURIComponent(msg.innerText); }
+  if (msg) {
+    document.querySelectorAll('#tones button').forEach(b => b.onclick = () => setTone(b.dataset.t));
+    msg.addEventListener('input', syncWa);
+    setTone((document.querySelector('#tones .on') || {dataset: {t: 'friendly'}}).dataset.t);
+  }
+  let logged = false;
+  async function logReminder(channel) {
+    if (logged) return; logged = true;
+    const body = new URLSearchParams({channel, message: msg.innerText});
+    await fetch('/invoices/{{ inv.id }}/reminder', {method: 'POST', body});
+    toast('Reminder logged on the timeline');
+  }
+</script>
+{% include "_live.html" %}
+{% endblock %}

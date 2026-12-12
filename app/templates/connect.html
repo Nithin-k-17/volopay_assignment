@@ -1,0 +1,88 @@
+{% extends "app.html" %}
+{% block title %}Connect Claude · Dueflow{% endblock %}
+{% block heading %}Connect Claude{% endblock %}
+{% block subheading %}Your Claude plan does the thinking. Dueflow does everything else.{% endblock %}
+{% block actions %}{% endblock %}
+{% block content %}
+{% if saved %}<div class="flash ok">{{ icon('check-circle') }} New connector URL generated. Update it in Claude's connector settings.</div>{% endif %}
+
+<div class="hero-dark" style="margin-bottom:18px">
+  <div class="row between wrap-row" style="align-items:flex-start">
+    <div style="max-width:560px">
+      <span class="badge">{{ icon('zap') }} MCP connector · no extra AI cost</span>
+      <h1 style="margin-top:14px">Describe your work in Claude.<br>Get an invoice in Dueflow.</h1>
+      <p>Dueflow has no AI of its own. Instead it plugs into the Claude you already pay for, so you never pay
+        twice for AI. You chat, and Dueflow stores, tracks and collects.</p>
+    </div>
+    <div class="conn" id="status" style="min-width:230px;background:rgba(255,255,255,.06)">
+      {% if user.last_mcp_at %}
+        <div class="row" style="gap:8px"><span class="dot on"></span><b>Connected</b></div>
+        <div style="margin-top:6px;color:#b8c0da">Last call {{ ago(user.last_mcp_at) }}<br>{{ user.mcp_calls }} actions so far</div>
+      {% else %}
+        <div class="row" style="gap:8px"><span class="dot"></span><b>Waiting for Claude…</b></div>
+        <div style="margin-top:6px;color:#b8c0da">Follow the 3 steps below. This turns green by itself.</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="flow">
+    <div class="node"><span class="nico" style="background:rgba(106,146,255,.2);color:#a9bdff">{{ icon('edit') }}</span>
+      <b>You ask Claude</b><span>“Bill Orbit 24 hours at ₹2,000, 18% GST.”</span></div>
+    <span class="arrow">{{ icon('arrow') }}</span>
+    <div class="node"><span class="nico" style="background:rgba(122,92,255,.25);color:#c7b8ff">{{ icon('spark') }}</span>
+      <b>Claude thinks</b><span>Works out the line items and GST, then calls <code style="color:#c7b8ff">create_invoice</code>.</span></div>
+    <span class="arrow">{{ icon('arrow') }}</span>
+    <div class="node"><span class="nico" style="background:rgba(46,229,157,.18);color:#6ff0bd">{{ icon('wallet') }}</span>
+      <b>Dueflow collects</b><span>Saves it and hosts the invoice + UPI QR, then tracks it until you're paid.</span></div>
+  </div>
+</div>
+
+<div class="g g-main">
+  <div class="card pad">
+    <h2>Set up in 3 steps</h2>
+    <ol class="numsteps" style="margin-top:18px">
+      <li><b>Copy your private connector URL</b>
+        <div class="copybox" style="margin-top:8px"><input id="mcp" value="{{ mcp_url }}" readonly>
+          <button class="btn primary" type="button" onclick="copyText('{{ mcp_url }}','Connector URL copied')">{{ icon('copy') }}Copy</button></div>
+        <div class="tiny muted" style="margin-top:6px">{{ icon('lock') }} Keep it secret: anyone with this URL can manage your invoices.</div></li>
+      <li><b>Add it to Claude</b>
+        <span class="muted small">On <a href="https://claude.ai/settings/connectors" target="_blank" rel="noopener">claude.ai → Settings → Connectors {{ icon('external') }}</a>,
+          click <b>Add custom connector</b>, name it <b>Dueflow</b>, paste the URL and click <b>Add</b>. No sign-in is needed.</span></li>
+      <li><b>Ask for an invoice</b>
+        <span class="muted small">In a new chat, turn on Dueflow in the tools menu and try a prompt from the list. The invoice appears in Dueflow within seconds.</span>
+        <div style="margin-top:10px"><a class="btn claude" target="_blank" rel="noopener"
+           href="{{ claude_link('Using Dueflow, create an invoice for Acme Corp: 12 hours of UI design at ₹2,500/hour and a ₹5,000 logo. 18% GST, due in 10 days.') }}">✦ Open Claude with a test prompt</a></div></li>
+    </ol>
+  </div>
+
+  <div class="stack">
+    <div class="card pad">
+      <h3>Things to ask</h3>
+      {% for label, prompt in prompts %}
+      <div class="tool"><span style="flex:1"><b>{{ label }}</b><div class="small muted">{{ prompt }}</div></span>
+        <button class="btn sm ghost" type="button" title="Copy" onclick="copyText({{ prompt|tojson|forceescape }},'Prompt copied')">{{ icon('copy') }}</button>
+        <a class="btn sm ghost" title="Open in Claude" target="_blank" rel="noopener" href="{{ claude_link(prompt) }}">{{ icon('external') }}</a></div>
+      {% endfor %}
+    </div>
+    <div class="card pad">
+      <h3>What Claude can do in Dueflow</h3>
+      {% for name, desc in tools %}
+      <div class="tool"><code>{{ name }}</code><span class="muted">{{ desc }}</span></div>
+      {% endfor %}
+      <form method="post" action="/connect/rotate" style="margin-top:12px" onsubmit="return confirm('Your current connector URL will stop working. Continue?')">
+        <button class="btn sm">{{ icon('refresh') }}Generate a new URL</button></form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Turn the status green the moment Claude makes its first call.
+  {% if not user.last_mcp_at %}
+  const poll = setInterval(async () => {
+    const r = await fetch('/api/mcp-status', {cache: 'no-store'}); if (!r.ok) return;
+    const j = await r.json();
+    if (j.connected) { clearInterval(poll); toast('✦ Claude is connected!'); setTimeout(() => location.reload(), 900); }
+  }, 2500);
+  {% endif %}
+</script>
+{% endblock %}

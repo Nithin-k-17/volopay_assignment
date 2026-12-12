@@ -1,0 +1,60 @@
+{% extends "app.html" %}
+{% block title %}Settings · Dueflow{% endblock %}
+{% block heading %}Settings{% endblock %}
+{% block subheading %}Your business details appear on every invoice{% endblock %}
+{% block actions %}<button class="btn primary" form="sform">{{ icon('check') }}Save changes</button>{% endblock %}
+{% block content %}
+{% if welcome %}<div class="flash info">{{ icon('spark') }} Welcome to Dueflow! Add your business details, then <a href="/connect"><b>connect Claude</b></a>. It takes about a minute.</div>{% endif %}
+{% if saved %}<div class="flash ok">{{ icon('check-circle') }} Saved. All your invoices now show these details.</div>{% endif %}
+
+<div class="g g-main">
+  <form id="sform" method="post" class="card pad">
+    <div class="eyebrow" style="margin-bottom:14px">Business profile</div>
+    <div class="f2">
+      <div class="field"><label>Business / your name</label><div class="ifield">{{ icon('building') }}<input name="business_name" id="f-name" value="{{ user.business_name }}" placeholder="Pixel Studio"></div></div>
+      <div class="field"><label>GSTIN <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></label><div class="ifield">{{ icon('hash') }}<input name="gstin" id="f-gstin" value="{{ user.gstin }}" placeholder="22AAAAA0000A1Z5" maxlength="15" style="text-transform:uppercase"></div>
+        <div class="tiny" id="gst-hint" style="margin-top:4px"></div></div>
+    </div>
+    <div class="field"><label>Address</label><div class="ifield">{{ icon('pin') }}<textarea name="business_address" id="f-addr" rows="2" placeholder="City, State">{{ user.business_address }}</textarea></div></div>
+    <div class="eyebrow" style="margin:22px 0 14px">Getting paid</div>
+    <div class="f2">
+      <div class="field"><label>UPI ID</label><div class="ifield">{{ icon('qr') }}<input name="upi_id" id="f-upi" value="{{ user.upi_id }}" placeholder="yourname@okhdfcbank"></div>
+        <div class="tiny muted" style="margin-top:4px">Adds a scan-to-pay QR code with the exact amount to every INR invoice.</div></div>
+      <div class="field"><label>Phone <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></label><div class="ifield">{{ icon('phone') }}<input name="phone" value="{{ user.phone }}" placeholder="+91 98xxxxxx10"></div></div>
+    </div>
+    <div class="eyebrow" style="margin:22px 0 10px">Account</div>
+    <div class="row between kbd"><span>{{ icon('mail') }} {{ user.email }}</span><span class="tiny muted">Member since {{ user.created_at.strftime('%b %Y') }}</span></div>
+  </form>
+
+  <div class="stack">
+    <div class="eyebrow">Live preview · what clients see</div>
+    <div class="gcard">
+      <div class="row between"><div class="chip"></div><span class="brandline">TAX INVOICE</span></div>
+      <div style="margin-top:22px;font-size:22px;font-weight:800" id="p-name">{{ user.business_name or 'Your business' }}</div>
+      <div class="small" style="opacity:.75" id="p-addr">{{ user.business_address or 'Your address' }}</div>
+      <div class="meta"><div><div class="lbl">GSTIN</div><span id="p-gstin">{{ user.gstin or '—' }}</span></div>
+        <div><div class="lbl">UPI</div><span id="p-upi">{{ user.upi_id or '—' }}</span></div></div>
+    </div>
+    <div class="card pad">
+      <div class="row" style="gap:12px"><span class="action" style="padding:0"><span class="ic t-violet">{{ icon('spark') }}</span></span>
+        <div><b>Tip:</b> <span class="muted small">you can also ask Claude, <i>“Set my Dueflow business name to Pixel Studio and my UPI ID to pixel@okaxis”</i>.</span></div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const bind = (src, dst, fallback) => { const s = document.getElementById(src), d = document.getElementById(dst);
+    s.addEventListener('input', () => d.textContent = s.value.trim() || fallback); };
+  bind('f-name', 'p-name', 'Your business'); bind('f-addr', 'p-addr', 'Your address');
+  bind('f-gstin', 'p-gstin', '—'); bind('f-upi', 'p-upi', '—');
+  // GSTIN format check (15 chars: 2-digit state + PAN + entity + Z + checksum), pure regex
+  const g = document.getElementById('f-gstin'), h = document.getElementById('gst-hint');
+  const checkGst = () => { const v = g.value.trim().toUpperCase();
+    if (!v) { h.textContent = ''; return; }
+    const ok = /^[0-3][0-9][A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(v);
+    h.textContent = ok ? '✓ Valid GSTIN format' : 'GSTIN should be 15 characters, like 22AAAAA0000A1Z5';
+    h.style.color = ok ? 'var(--green)' : 'var(--amber)'; };
+  g.addEventListener('input', checkGst); checkGst();
+</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_icons.html" import logo_mark %}
+{% block title %}{{ code }} · Dueflow{% endblock %}
+{% block page %}
+<div class="pub" style="display:grid;place-items:center">
+  <div class="card pad center" style="max-width:420px">
+    <div class="row" style="justify-content:center;margin-bottom:10px">{{ logo_mark() }}</div>
+    <h1>{{ 'Not found' if code == 404 else 'Something went wrong' }}</h1>
+    <p class="muted">{{ detail }}</p>
+    <a class="btn primary" href="/">Go to Dueflow</a>
+  </div>
+</div>
+{% endblock %}

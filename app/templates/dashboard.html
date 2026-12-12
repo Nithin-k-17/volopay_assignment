@@ -1,0 +1,49 @@
+{% extends "app.html" %}
+{% block title %}Invoices · Dueflow{% endblock %}
+{% block heading %}Invoices{% endblock %}
+{% block subheading %}{{ s.count }} total · {{ money(s.outstanding) }} outstanding · <span style="color:var(--green);font-weight:700">● Live</span>{% endblock %}
+{% block content %}
+<div class="row between wrap-row" style="margin-bottom:14px">
+  <div class="tabs">
+    {% for key, label in [('all','All'),('draft','Drafts'),('unpaid','Unpaid'),('overdue','Overdue'),('paid','Paid')] %}
+    <a href="/invoices?status={{ key }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="{{ 'on' if status == key }}">{{ label }}<span class="n">{{ counts[key] }}</span></a>
+    {% endfor %}
+  </div>
+  {% if q %}<a class="btn sm ghost" href="/invoices?status={{ status }}">{{ icon('x') }}Clear “{{ q }}”</a>{% endif %}
+</div>
+
+<div class="card">
+  {% if invoices %}
+  <table>
+    <thead><tr><th>Client</th><th>Invoice</th><th class="hide-sm">Issued</th><th>Due</th><th class="right">Amount</th><th>Status</th><th class="hide-sm">Seen</th></tr></thead>
+    <tbody>
+    {% for inv in invoices %}
+    {% set st = status_of(inv) %}
+    <tr class="click" data-id="{{ inv.id }}" onclick="location='/invoices/{{ inv.id }}'">
+      <td><div class="cl"><span class="av c{{ inv.client_name|length % 5 }}">{{ initials(inv.client_name) }}</span>
+        <div><b>{{ inv.client_name }}</b><div class="small muted">{{ inv.client_email or '—' }}</div></div></div></td>
+      <td><b class="mono" style="font-size:13px">{{ inv.number }}</b>
+        {% if inv.created_via == 'claude' %}<div><span class="tag">✦ Claude</span></div>{% endif %}</td>
+      <td class="hide-sm muted num">{{ nice_date(inv.issue_date) }}</td>
+      <td class="num">{{ nice_date(inv.due_date) }}{% if st == 'overdue' %}<div class="small" style="color:var(--red);font-weight:700">{{ days_overdue(inv) }}d late</div>{% endif %}</td>
+      <td class="right num"><b>{{ money(totals(inv).total, inv.currency) }}</b></td>
+      <td><span class="pill {{ st }}">{{ st }}</span></td>
+      <td class="hide-sm small muted">{% if inv.view_count %}<span style="color:var(--ink2)">{{ icon('eye') }} {{ inv.view_count }}×</span>{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    <div class="ill">{{ icon('file') }}</div>
+    <h2>Nothing here yet</h2>
+    <p class="muted">Ask Claude: <i>“Using Dueflow, invoice Acme Corp for 10 hours of consulting at ₹3,000/hour, 18% GST.”</i></p>
+    <div class="row" style="justify-content:center">
+      <a class="btn claude" href="/connect">{{ icon('spark') }}Connect Claude</a>
+      <form method="post" action="/invoices/new"><button class="btn">{{ icon('plus') }}Create manually</button></form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}{% include "_live.html" %}{% endblock %}

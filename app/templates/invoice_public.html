@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon, logo_mark %}
+{% block title %}Invoice {{ inv.number }} from {{ inv.user.business_name or inv.user.email }}{% endblock %}
+{% block page %}
+{% set u = inv.user %}{% set t = totals(inv) %}{% set st = status_of(inv) %}
+<div class="pub">
+  {% if is_owner %}
+  <div class="ownerbar">{{ icon('eye') }} Owner preview: this is exactly what your client sees{% if inv.status == 'draft' %} (still a draft, so the link is off for clients){% endif %}. Your own visits aren't counted.
+    <span class="spacer"></span><a href="/invoices/{{ inv.id }}">← Back to editor</a></div>
+  {% endif %}
+  <div class="pubbar"><span class="brand" style="padding:0">{{ logo_mark() }}<span style="font-size:16px">Dueflow</span></span>
+    <span class="tiny" style="opacity:.6">· secure invoice</span><span class="spacer"></span>
+    <span class="tiny row" style="gap:6px">{{ icon('lock') }} Encrypted link</span></div>
+
+  <div class="checkout">
+    <div class="co-head">
+      <div class="biz"><div class="logo">{{ (u.business_name or u.email)[:1]|upper }}</div>
+        <div><b>{{ u.business_name or u.email }}</b><div class="tiny muted">{{ 'GSTIN ' ~ u.gstin if u.gstin else (u.business_address or '') }}</div></div></div>
+      <div class="steps hide-sm">
+        <span class="s done"><span class="c">{{ icon('check') }}</span>Invoice</span><span class="ln done"></span>
+        <span class="s done"><span class="c">{{ icon('check') }}</span>Review</span><span class="ln {{ 'done' if st == 'paid' }}"></span>
+        <span class="s {{ 'done' if st == 'paid' else 'cur' }}"><span class="c">{% if st == 'paid' %}{{ icon('check') }}{% else %}3{% endif %}</span>{{ 'Paid' if st == 'paid' else 'Payment' }}</span>
+      </div>
+    </div>
+
+    <div class="co-left">
+      <div class="gcard">
+        <div class="row between"><div class="chip"></div><span class="brandline">{{ 'TAX INVOICE' if inv.tax_rate else 'INVOICE' }}</span></div>
+        <div class="amt num" style="margin-top:26px">{{ money(t.total, inv.currency) }}</div>
+        <div class="meta" style="margin-top:14px">
+          <div><div class="lbl">Invoice</div>{{ inv.number }}</div>
+          <div><div class="lbl">Due</div>{{ nice_date(inv.due_date) }}</div>
+          <div><div class="lbl">Billed to</div>{{ inv.client_name[:22] }}</div>
+        </div>
+      </div>
+
+      <div class="order">
+        <div class="eyebrow" style="margin-bottom:6px">Your invoice</div>
+        {% for it in inv.items %}
+        <div class="ln"><div>{{ it.description }}<small>{{ '%g' % it.quantity }} × {{ money(it.unit_price, inv.currency) }}</small></div>
+          <b class="num">{{ money(it.quantity * it.unit_price, inv.currency) }}</b></div>
+        {% endfor %}
+        <div class="tot">
+          <div class="ln" style="padding:4px 0"><span class="muted">Subtotal</span><span class="num">{{ money(t.subtotal, inv.currency) }}</span></div>
+          {% if t.discount %}<div class="ln" style="padding:4px 0"><span class="muted">Discount</span><span class="num" style="color:var(--green)">−{{ money(t.discount, inv.currency) }}</span></div>{% endif %}
+          {% if inv.tax_rate %}
+            {% if inv.currency == 'INR' %}
+            <div class="ln" style="padding:4px 0"><span class="muted">CGST {{ '%g' % (inv.tax_rate / 2) }}%</span><span class="num">{{ money(t.tax / 2, inv.currency) }}</span></div>
+            <div class="ln" style="padding:4px 0"><span class="muted">SGST {{ '%g' % (inv.tax_rate / 2) }}%</span><span class="num">{{ money(t.tax / 2, inv.currency) }}</span></div>
+            {% else %}
+            <div class="ln" style="padding:4px 0"><span class="muted">Tax {{ '%g' % inv.tax_rate }}%</span><span class="num">{{ money(t.tax, inv.currency) }}</span></div>
+            {% endif %}
+          {% endif %}
+          <div class="grand"><span>{{ 'Total paid' if st == 'paid' else 'Total due' }}</span><span class="big num">{{ money(t.total, inv.currency) }}</span></div>
+        </div>
+      </div>
+      {% if inv.notes %}<div class="small muted" style="margin-top:16px;white-space:pre-line"><b style="color:var(--ink2)">Note from {{ (u.business_name or 'the sender').split()[0] }}:</b> {{ inv.notes }}</div>{% endif %}
+    </div>
+
+    <div class="co-right">
+      {% if st == 'paid' %}
+        <div class="center" style="padding:30px 0 10px">
+          <div class="stamp">{{ icon('check') }} PAID</div>
+          <h2 style="margin-top:22px">Payment received. Thank you!</h2>
+          <p class="muted">{{ u.business_name or 'The sender' }} marked this invoice as paid{% if inv.paid_at %} on {{ inv.paid_at.strftime('%d %b %Y') }}{% endif %}. Download a copy for your records.</p>
+        </div>
+      {% elif st == 'void' %}
+        <div class="center" style="padding:30px 0"><h2>This invoice was cancelled</h2><p class="muted">No payment is needed. Contact {{ u.business_name or 'the sender' }} with any questions.</p></div>
+      {% else %}
+        <h2 style="font-size:22px;margin-bottom:2px">Payment details</h2>
+        <p class="muted small" style="margin-top:0">
+          {% if st == 'overdue' %}<b style="color:var(--red)">This invoice is {{ days_overdue(inv) }} days past due.</b> Please pay at your earliest convenience.
+          {% else %}Pay securely before {{ nice_date(inv.due_date) }}.{% endif %}</p>
+      {% endif %}
+
+      <div class="kv">
+        <div><span class="eyebrow">From</span><b>{{ u.business_name or u.email }}</b>
+          {% if u.business_address %}<span class="tiny muted">{{ u.business_address }}</span>{% endif %}</div>
+        <div><span class="eyebrow">Billed to</span><b>{{ inv.client_name }}</b>
+          {% if inv.client_gstin %}<span class="tiny muted mono">GSTIN {{ inv.client_gstin }}</span>{% elif inv.client_address %}<span class="tiny muted">{{ inv.client_address }}</span>{% endif %}</div>
+        <div><span class="eyebrow">Issued</span><b>{{ nice_date(inv.issue_date) }}</b></div>
+        <div><span class="eyebrow">Due date</span><b style="{{ 'color:var(--red)' if st == 'overdue' }}">{{ nice_date(inv.due_date) }}</b></div>
+      </div>
+
+      {% if upi and st not in ('paid', 'void') %}
+        <div class="qrbox">
+          <img src="/i/{{ inv.public_id }}/qr.svg" alt="UPI QR code">
+          <div>
+            <b>Scan to pay with any UPI app</b>
+            <div class="small muted" style="margin-top:4px">The amount is filled in for you. Pay to <span class="mono">{{ u.upi_id }}</span></div>
+            <div class="apps"><span>GPay</span><span>PhonePe</span><span>Paytm</span><span>BHIM</span></div>
+          </div>
+        </div>
+        <a class="btn primary lg block" style="margin-top:16px" href="{{ upi }}">Pay {{ money(t.total, inv.currency) }} {{ icon('arrow') }}</a>
+        <div class="tiny muted center" style="margin-top:6px">On a phone this opens your UPI app. On a computer, scan the QR code.</div>
+      {% elif st not in ('paid', 'void') %}
+        <div class="qrbox" style="justify-content:center;text-align:center"><div><b>Bank transfer</b>
+          <div class="small muted">Contact {{ u.business_name or 'the sender' }}{% if u.phone %} at {{ u.phone }}{% endif %} for account details.</div></div></div>
+      {% endif %}
+
+      <div class="row" style="margin-top:16px;gap:8px">
+        <button class="btn block" onclick="window.print()">{{ icon('download') }}Download PDF</button>
+      </div>
+      <div class="trust">
+        <span>{{ icon('shield') }} No fees for you</span><span>{{ icon('lock') }} Private link</span><span>{{ icon('check-circle') }} GST-compliant</span>
+      </div>
+      <div class="tiny muted" style="margin-top:22px">Sent with <a href="/">Dueflow</a>, invoices that get paid.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

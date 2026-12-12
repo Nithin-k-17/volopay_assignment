@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon, logo_mark %}
+{% set path = request.url.path %}
+{% block page %}
+<div class="shell">
+  <aside class="side" id="side">
+    <a class="brand" href="/overview">{{ logo_mark() }}Dueflow</a>
+    <nav>
+      <a href="/overview" class="{{ 'on' if path.startswith('/overview') }}">{{ icon('home') }}Overview</a>
+      <a href="/invoices" class="{{ 'on' if path.startswith('/invoices') }}">{{ icon('file') }}Invoices
+        {% if nav_overdue %}<span class="count">{{ nav_overdue }}</span>{% endif %}</a>
+      <a href="/clients" class="{{ 'on' if path.startswith('/clients') }}">{{ icon('users') }}Clients</a>
+      <div class="sec">Workspace</div>
+      <a href="/connect" class="{{ 'on' if path.startswith('/connect') }}">{{ icon('spark') }}Connect Claude</a>
+      <a href="/settings" class="{{ 'on' if path.startswith('/settings') }}">{{ icon('gear') }}Settings</a>
+    </nav>
+    <div class="foot">
+      <a href="/connect" class="conn" style="display:block;text-decoration:none;color:inherit">
+        {% if user.last_mcp_at %}
+          <div class="row" style="gap:8px"><span class="dot on"></span><b>Claude connected</b></div>
+          <div style="margin-top:4px">Last used {{ ago(user.last_mcp_at) }} · {{ user.mcp_calls }} actions</div>
+        {% else %}
+          <div class="row" style="gap:8px"><span class="dot"></span><b>Claude not connected</b></div>
+          <div style="margin-top:4px;color:#8fa6ff">Set up in 1 minute →</div>
+        {% endif %}
+      </a>
+      <div class="me">
+        <div class="avatar">{{ (user.business_name or user.email)[:2]|upper }}</div>
+        <div style="min-width:0">
+          <div class="who">{{ user.business_name or user.email }}</div>
+          <a href="/logout">Log out</a>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <button class="btn sm menu-btn" onclick="document.getElementById('side').classList.toggle('open')">{{ icon('menu') }}</button>
+      <div>
+        <h1>{% block heading %}{% endblock %}</h1>
+        <div class="sub">{% block subheading %}{% endblock %}</div>
+      </div>
+      <span class="spacer"></span>
+      {% block actions %}
+      <form class="search hide-sm" action="/invoices">{{ icon('search') }}<input name="q" placeholder="Search invoices or clients…"></form>
+      <form method="post" action="/invoices/new"><button class="btn primary">{{ icon('plus') }}New invoice</button></form>
+      {% endblock %}
+    </header>
+    <div class="content">
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

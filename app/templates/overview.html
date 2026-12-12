@@ -1,0 +1,113 @@
+{% extends "app.html" %}
+{% block title %}Overview · Dueflow{% endblock %}
+{% block heading %}{{ greeting }}, {{ (user.business_name or 'there').split()[0] }} 👋{% endblock %}
+{% block subheading %}Here's your money at a glance · <span style="color:var(--green);font-weight:700">● Live</span>{% endblock %}
+{% block content %}
+<div class="g g-main" style="margin-bottom:18px">
+  <!-- glossy balance card -->
+  <div class="stack">
+  <div class="gcard dark">
+    <div class="row between">
+      <div class="row" style="gap:12px"><div class="chip"></div><span class="brandline">DUEFLOW · RECEIVABLES</span></div>
+      <span class="tiny" style="opacity:.7;font-weight:700">{{ today_label }}</span>
+    </div>
+    <div class="row between" style="align-items:flex-end">
+      <div>
+        <div class="amt num">{{ money(s.outstanding) }}</div>
+        <div class="lbl">Waiting to be collected</div>
+      </div>
+      <div class="ring" style="--p: {{ health }}; --c: {{ '#2ee59d' if health >= 80 else ('#f5b83d' if health >= 50 else '#ff6b62') }}; background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(255,255,255,.14) 0);">
+        <div style="background:#1f2c6e;color:#fff;font-size:18px">{{ health }}<span style="font-size:10px;opacity:.7">%</span></div>
+      </div>
+    </div>
+    <div class="meta">
+      <div><div class="lbl">Overdue</div>{{ money(s.overdue) }}</div>
+      <div><div class="lbl">Collected · {{ month_label }}</div>{{ money(s.paid_this_month) }}</div>
+      <div class="hide-sm"><div class="lbl">Collection health</div>{{ 'Healthy' if health >= 80 else ('Needs attention' if health >= 50 else 'At risk') }}</div>
+    </div>
+  </div>
+
+<div class="g g2">
+  <div class="card stat"><div class="k"><span class="ic t-blue">{{ icon('wallet') }}</span>Outstanding</div>
+    <div class="v num">{{ money(s.outstanding) }}</div><div class="d">{{ s.unpaid_count }} unpaid invoice{{ 's' if s.unpaid_count != 1 }}</div></div>
+  <div class="card stat"><div class="k"><span class="ic t-red">{{ icon('alert') }}</span>Overdue</div>
+    <div class="v num" style="color:{{ 'var(--red)' if s.overdue else 'inherit' }}">{{ money(s.overdue) }}</div><div class="d">{{ s.overdue_count }} past due date</div></div>
+  <div class="card stat"><div class="k"><span class="ic t-green">{{ icon('trend') }}</span>Collected this month</div>
+    <div class="v num" style="color:var(--green)">{{ money(s.paid_this_month) }}</div><div class="d">{{ avg_days_label }}</div></div>
+  <div class="card stat"><div class="k"><span class="ic t-violet">{{ icon('spark') }}</span>Made by Claude</div>
+    <div class="v num">{{ by_claude }}<span class="muted" style="font-size:15px;font-weight:600"> / {{ s.count }}</span></div><div class="d">invoices created from chat</div></div>
+</div>
+  </div>
+
+  <!-- next best actions -->
+  <div class="card pad">
+    <div class="card-h"><h3>{{ icon('zap') }} Next best actions</h3><span class="tag">Smart</span></div>
+    {% for a in actions %}
+      <a class="action" href="{{ a.href }}">
+        <span class="ic t-{{ a.tone }}">{{ icon(a.icon) }}</span>
+        <span style="min-width:0"><div class="tt">{{ a.title }}</div><div class="hh">{{ a.hint }}</div></span>
+        <span class="go">{{ a.cta }} →</span>
+      </a>
+    {% else %}
+      <div class="empty" style="padding:30px 10px"><div class="ill">{{ icon('check-circle') }}</div><b>All caught up</b><div class="muted small">Nothing needs your attention right now.</div></div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="g g-main" style="margin-bottom:18px">
+  <div class="card pad">
+    <div class="card-h"><div><h3 style="margin:0">Cash flow</h3><div class="small muted">Invoiced vs collected, last 6 months</div></div>
+      <div class="legend"><span><i style="background:#b6c6ff"></i>Invoiced</span><span><i style="background:#3d6cf5"></i>Collected</span></div></div>
+    <div class="bars">
+      {% for m in series %}
+      <div class="col {{ 'now' if loop.last }}">
+        <div class="pair">
+          <div class="b billed" style="height:{{ m.billed_pct }}%; animation-delay: {{ loop.index0 * 60 }}ms" data-tip="Invoiced {{ money(m.billed) }}"></div>
+          <div class="b paid" style="height:{{ m.paid_pct }}%; animation-delay: {{ loop.index0 * 60 + 30 }}ms" data-tip="Collected {{ money(m.paid) }}"></div>
+        </div>
+        <div class="m">{{ m.label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card pad">
+    <div class="card-h"><div><h3 style="margin:0">Unpaid by age</h3><div class="small muted">How late your money is</div></div></div>
+    <div class="agebar">{% for a in aging %}{% if a.amount %}<span class="{{ a.tone }}" style="width:{{ a.pct }}%" title="{{ a.label }}"></span>{% endif %}{% endfor %}</div>
+    <div class="agelist">
+      {% for a in aging %}
+      <div><span class="sw {{ a.tone }}"></span><span>{{ a.label }}</span><span class="muted small">· {{ a.count }}</span><span class="spacer"></span><b class="num">{{ money(a.amount) }}</b></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="g g-main">
+  <div class="card pad">
+    <div class="card-h"><h3 style="margin:0">Recent activity</h3><a class="small" href="/invoices">All invoices →</a></div>
+    <ul class="feed">
+      {% for e in events %}
+      <li>
+        <span class="fi {{ 't-violet' if e.actor == 'claude' else ('t-green' if e.actor == 'client' or e.kind == 'paid' else 't-blue') }}">
+          {{ icon({'created':'plus','edited':'edit','sent':'send','paid':'check','viewed':'eye','reminder':'bell','void':'x','draft':'file'}.get(e.kind, 'file')) }}</span>
+        <div>
+          <div class="ft"><span class="by {{ e.actor }}">{{ '✦ Claude' if e.actor == 'claude' else ('Client' if e.actor == 'client' else 'You') }}</span>
+            · <a href="/invoices/{{ e.invoice.id }}"><b>{{ e.invoice.number }}</b></a> {{ e.invoice.client_name }}</div>
+          <div class="ft muted">{{ e.detail[:110] }}{{ '…' if e.detail|length > 110 }}</div>
+          <div class="fm">{{ ago(e.at) }}</div>
+        </div>
+      </li>
+      {% else %}<li class="muted">No activity yet.</li>{% endfor %}
+    </ul>
+  </div>
+  <div class="card pad" style="align-self:start">
+    <div class="card-h"><h3 style="margin:0">{{ icon('spark') }} Ask your Claude</h3></div>
+    <p class="small muted" style="margin-top:-6px">One click opens Claude with the prompt ready. Your Claude plan does the thinking, and Dueflow saves the result.</p>
+    <div class="chips">
+      {% for label, prompt in prompts %}
+      <a class="chip-btn" href="{{ claude_link(prompt) }}" target="_blank" rel="noopener">✦ {{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}{% include "_live.html" %}{% endblock %}

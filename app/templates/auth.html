@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon, logo_mark %}
+{% block title %}{{ 'Log in' if mode == 'login' else 'Create account' }} · Dueflow{% endblock %}
+{% block page %}
+<div class="authpage">
+  <div class="art">
+    <a class="brand" href="/" style="padding:0">{{ logo_mark() }}Dueflow</a>
+    <div style="margin:auto 0">
+      <div class="gcard dark" style="max-width:400px;transform:rotate(-4deg)">
+        <div class="row between"><div class="chip"></div><span class="brandline">DUEFLOW</span></div>
+        <div class="amt num">₹1,15,200</div><div class="lbl">Collected this quarter</div>
+      </div>
+      <h2 style="font-size:26px;margin-top:44px;max-width:420px">Tell Claude what you did. Dueflow chases the money.</h2>
+      <p style="color:#8f99b8">Invoices your Claude writes. Payments Dueflow collects.</p>
+    </div>
+  </div>
+  <div class="form">
+    <div>
+      <h1>{{ 'Welcome back' if mode == 'login' else 'Create your account' }}</h1>
+      <p class="muted" style="margin-top:0">{{ 'Log in to see who owes you money.' if mode == 'login' else 'Free forever for your first 5 invoices a month.' }}</p>
+      {% if error %}<div class="flash err">{{ icon('alert') }} {{ error }}</div>{% endif %}
+      {% if mode == 'login' %}
+      <button type="button" class="flash info" style="width:100%;border:0;cursor:pointer;text-align:left;font:inherit;font-weight:600"
+        onclick="document.querySelector('[name=email]').value='demo@dueflow.app';document.querySelector('[name=password]').value='dueflow-demo';">
+        {{ icon('zap') }}<span>Demo: <b>demo@dueflow.app</b> / <b>dueflow-demo</b>. Click to fill in.</span></button>
+      {% endif %}
+      <form method="post">
+        {% if mode == 'signup' %}
+        <div class="field"><label>Business or your name</label><div class="ifield">{{ icon('building') }}<input name="business_name" placeholder="Pixel Studio"></div></div>
+        {% endif %}
+        <div class="field"><label>Email</label><div class="ifield">{{ icon('mail') }}<input name="email" type="email" required autofocus placeholder="you@studio.com"></div></div>
+        <div class="field"><label>Password</label><div class="ifield">{{ icon('lock') }}<input name="password" type="password" required minlength="6" placeholder="At least 6 characters"></div></div>
+        <button class="btn primary lg block">{{ 'Log in' if mode == 'login' else 'Create account' }} {{ icon('arrow') }}</button>
+      </form>
+      <p class="small muted center" style="margin-top:18px">
+        {% if mode == 'login' %}New to Dueflow? <a href="/signup"><b>Create an account</b></a>{% else %}Already have an account? <a href="/login"><b>Log in</b></a>{% endif %}
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

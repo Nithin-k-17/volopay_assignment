@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon, logo_mark %}
+{% block title %}Dueflow · Tell Claude what you did. Get paid.{% endblock %}
+{% block page %}
+<div class="land">
+  <div class="in">
+    <nav>
+      <a class="brand" href="/" style="padding:0">{{ logo_mark() }}Dueflow</a>
+      <div class="links">
+        {% if user %}<a class="btn primary" href="/overview">Open dashboard {{ icon('arrow') }}</a>
+        {% else %}<a class="btn ghost" href="/login">Log in</a><a class="btn primary" href="/signup">Start free</a>{% endif %}
+      </div>
+    </nav>
+
+    <section class="hero">
+      <div>
+        <span class="badge">{{ icon('spark') }} Runs on the Claude you already pay for</span>
+        <h1 style="margin-top:18px">Tell Claude what you did.<br><span class="grad">Dueflow gets you paid.</span></h1>
+        <p class="lead">Invoicing and payment collection for freelancers and agencies in India. Claude turns your notes into
+          GST-ready invoices. Dueflow hosts each one with a UPI scan-to-pay QR code, tracks who opened it, and chases late payers.</p>
+        <div class="row" style="margin-top:26px">
+          <a class="btn primary lg" href="/signup">Create free account {{ icon('arrow') }}</a>
+          <a class="btn lg" style="background:rgba(255,255,255,.06);color:#fff;border-color:rgba(255,255,255,.14)" href="/login">Try the live demo</a>
+        </div>
+        <div class="small" style="margin-top:14px;color:#7d88a8">Demo login: <span class="mono" style="color:#cdd6f5">demo@dueflow.app</span> / <span class="mono" style="color:#cdd6f5">dueflow-demo</span></div>
+        <div class="row wrap-row" style="margin-top:28px;gap:22px;color:#7d88a8;font-size:13px;font-weight:600">
+          <span class="row" style="gap:6px">{{ icon('check-circle') }} GST & CGST/SGST split</span>
+          <span class="row" style="gap:6px">{{ icon('qr') }} UPI QR on every invoice</span>
+          <span class="row" style="gap:6px">{{ icon('shield') }} No AI fees, ever</span>
+        </div>
+      </div>
+      <div class="stagecard">
+        <div class="gcard dark">
+          <div class="row between"><div class="row" style="gap:12px"><div class="chip"></div><span class="brandline">DUEFLOW</span></div><span class="tiny" style="opacity:.7">INV-0012</span></div>
+          <div class="amt num">₹66,080</div>
+          <div class="lbl">Orbit Analytics · due in 15 days</div>
+          <div class="meta"><div><div class="lbl">Status</div>● Viewed 2×</div><div><div class="lbl">Pay with</div>UPI · QR</div></div>
+        </div>
+        <div class="chatwin">
+          <div class="bar"><i></i><i></i><i></i><span class="tiny muted" style="margin-left:8px">Claude</span></div>
+          <div class="bub me">Bill Orbit for the mobile app: 24 hrs at ₹2,000 + ₹8k handoff. 18% GST, due in 15 days.</div>
+          <div class="toolcall">⚙ dueflow · create_invoice</div>
+          <div class="bub ai">Done! <b>INV-0012</b> for <b>₹66,080</b> is saved as a draft in Dueflow. Want me to send it on WhatsApp?</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="feat">
+      <div><span class="nico t-violet">{{ icon('spark') }}</span><h3>Claude does the thinking</h3>
+        <p>Paste a timesheet, an email thread or a voice note transcript. Claude works out the line items, GST and due dates, and writes reminders in your voice.</p></div>
+      <div><span class="nico t-blue">{{ icon('wallet') }}</span><h3>Dueflow does the rest</h3>
+        <p>Sequential numbering, GST maths, a hosted checkout-style invoice page, UPI QR, PDF, view tracking, overdue alerts and client reliability scores.</p></div>
+      <div><span class="nico t-green">{{ icon('check-circle') }}</span><h3>You stay in control</h3>
+        <p>Everything Claude makes lands as a draft. Edit any field, then send on WhatsApp or email. A full timeline shows who changed what.</p></div>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+<script>
+  // Live updates: when Claude acts through MCP (or a client opens an invoice), open pages refresh
+  // and announce what happened.
+  (function () {
+    const v0 = {{ version|tojson }};
+    const verbs = {created: 'created', edited: 'updated', sent: 'sent', paid: 'marked as paid',
+                   reminder: 'logged a reminder on', viewed: 'opened', void: 'voided', draft: 'moved to draft'};
+    setInterval(async () => {
+      try {
+        const r = await fetch('/api/version', {cache: 'no-store'}); if (!r.ok) return;
+        const {v, event} = await r.json();
+        if (v === v0) return;
+        if (event && String(event.id) !== v0.split('|')[1]) sessionStorage.setItem('dueflow-event', JSON.stringify(event));
+        if (window.isDirty && window.isDirty()) { const b = document.getElementById('remote'); if (b) b.style.display = 'flex'; return; }
+        location.reload();
+      } catch (e) {}
+    }, 2500);
+    const raw = sessionStorage.getItem('dueflow-event');
+    if (raw) {
+      sessionStorage.removeItem('dueflow-event');
+      const e = JSON.parse(raw);
+      const t = document.getElementById('toast');
+      t.classList.toggle('claude', e.actor === 'claude');
+      toast(`${e.who} ${verbs[e.kind] || 'changed'} ${e.number} · ${e.client}`, 5000);
+      const row = document.querySelector(`tr[data-id="${e.invoice_id}"]`) || document.querySelector('.feed li');
+      if (row) row.classList.add('highlight');
+    }
+  })();
+</script>

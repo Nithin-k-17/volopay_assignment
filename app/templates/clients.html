@@ -1,0 +1,37 @@
+{% extends "app.html" %}
+{% block title %}Clients · Dueflow{% endblock %}
+{% block heading %}Clients{% endblock %}
+{% block subheading %}Who pays on time, and who doesn't. Scores come from real payment history.{% endblock %}
+{% block content %}
+{% if clients %}
+<div class="g g3">
+  {% for c in clients %}
+  <div class="card pad">
+    <div class="row between">
+      <div class="cl"><span class="av c{{ c.name|length % 5 }}" style="width:42px;height:42px;font-size:14px">{{ c.initials }}</span>
+        <div><b>{{ c.name }}</b><div class="small muted">{{ c.email or 'No email' }}</div></div></div>
+      <span class="score {{ c.grade }}">{{ c.grade }}</span>
+    </div>
+    <div class="row" style="margin:16px 0 6px;gap:10px">
+      <span class="small muted" style="width:96px">Reliability</span>
+      <div class="meter" style="flex:1;width:auto"><span style="width:{{ c.score }}%;background:{{ 'var(--green)' if c.score >= 80 else ('#f5b83d' if c.score >= 50 else 'var(--red)') }}"></span></div>
+      <b class="num small">{{ c.score }}</b>
+    </div>
+    <div class="kv" style="margin:14px 0 0">
+      <div><span class="eyebrow">Billed</span><b class="num">{{ money(c.billed) }}</b></div>
+      <div><span class="eyebrow">Unpaid</span><b class="num" style="color:{{ 'var(--red)' if c.overdue else 'inherit' }}">{{ money(c.unpaid) }}</b></div>
+      <div><span class="eyebrow">Avg. days to pay</span><b>{{ c.avg_days if c.avg_days is not none else '—' }}</b></div>
+      <div><span class="eyebrow">Invoices</span><b>{{ c.invoices }}{% if c.overdue %} <span class="small" style="color:var(--red)">· {{ c.overdue }} late</span>{% endif %}</b></div>
+    </div>
+    <div class="row" style="margin-top:14px;gap:8px">
+      <a class="btn sm" href="/invoices?q={{ c.name|urlencode }}">{{ icon('file') }}Invoices</a>
+      <a class="btn sm claude" target="_blank" rel="noopener"
+         href="{{ claude_link('Using Dueflow, create a new invoice for ' ~ c.name ~ ' for: <describe the work>') }}">✦ Invoice with Claude</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty"><div class="ill">{{ icon('users') }}</div><h2>No clients yet</h2><p class="muted">Clients appear here automatically from your invoices.</p></div>
+{% endif %}
+{% endblock %}
