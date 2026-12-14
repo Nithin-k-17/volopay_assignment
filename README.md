@@ -115,7 +115,7 @@ Without a `DATABASE_URL`, the app uses SQLite (fine locally, but the data resets
 ```
 app/
   main.py         web routes, auth, public invoice + QR, mounts MCP at /mcp/<token>
-  mcp_server.py   the 7 MCP tools + per-user token routing
+  mcp_server.py   the 9 MCP tools, 3 prompts + per-user token routing
   services.py     invoice logic: numbering, GST math, status/overdue, INR formatting, UPI links
   insights.py     rule-based smart features: next actions, client scores, aging, charts, reminder templates
   db.py           SQLAlchemy models: User, Invoice, Event (activity timeline)
