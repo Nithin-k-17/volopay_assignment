@@ -1,5 +1,7 @@
 # Dueflow: invoices your Claude writes, Dueflow collects
 
+**Live app: [https://dueflow-fnnt.onrender.com](https://dueflow-fnnt.onrender.com)**
+
 **Dueflow** is invoicing and payment collection for freelancers and small agencies in India.
 The customer's own Claude does the thinking: it turns a chat, a timesheet or an email into line items,
 GST and due dates, and writes the payment reminders. Dueflow does everything else. It stores the invoice,
@@ -16,17 +18,17 @@ Dueflow: saves draft INV-0007 → you edit it → "Mark as sent" → client open
 Later → Claude: "Who owes me money? Write a polite WhatsApp reminder" → list_invoices + record_reminder
 ```
 
-## What to submit
+## Live demo
 
 | Item | Value |
 |---|---|
-| Live app | `https://<your-app>.onrender.com` (see Deploy) |
+| Live app | [https://dueflow-fnnt.onrender.com](https://dueflow-fnnt.onrender.com) |
 | Test login | `demo@dueflow.app` / `dueflow-demo` |
-| MCP link (demo account) | `https://<your-app>.onrender.com/mcp/demo-volopay` |
+| MCP link (demo account) | `https://dueflow-fnnt.onrender.com/mcp/demo-volopay` |
 
 ### Connect Dueflow to Claude (about 1 minute)
 1. Open **claude.ai → Settings → Connectors → Add custom connector**.
-2. Name: `Dueflow`. URL: `https://<your-app>.onrender.com/mcp/demo-volopay` (every account has its own
+2. Name: `Dueflow`. URL: `https://dueflow-fnnt.onrender.com/mcp/demo-volopay` (every account has its own
    private URL under **Settings & Claude** in the app). Click **Add**. No sign-in is needed.
 3. In a new chat, turn on **Dueflow** from the tools menu and ask:
    > Create an invoice for Acme Corp: 12 hours of UI design at ₹2,500/hour and a ₹5,000 logo. 18% GST, due in 10 days.
